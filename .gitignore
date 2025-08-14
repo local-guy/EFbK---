@@ -1,0 +1,6 @@
+data/
+logs/
+fluentd/
+*.db
+.DS_Store
+*.swp

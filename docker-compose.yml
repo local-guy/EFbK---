@@ -1,0 +1,68 @@
+# /opt/efk/docker-compose.yml
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: elastic/elasticsearch:8.11.3
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+#      - ELASTIC_PASSWORD="AY0TMLRisOCICpHu9lQz"
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - efk-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200 || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+
+
+  fluent-bit:
+    image: fluent/fluent-bit:2.1.9
+    container_name: efk-fluent-bit-1
+    ports:
+      - "24224:24224"          # TCP порт для приёма логов
+      - "24224:24224/udp"      # UDP (опционально)
+    volumes:
+      - ./fluent-bit/conf:/fluent-bit/etc
+      - /var/log:/var/log:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - flb_db_data:/var/log
+    environment:
+      - FLUENT_UID=0
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - efk-net
+    restart: unless-stopped
+
+
+
+  kibana:
+    image: elastic/kibana:8.11.3
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+ #     - ELASTICSEARCH_USERNAME="kibana_system"
+  #    - ELASTICSEARCH_PASSWORD="tXb-A6N5glkZOCsw4rQE"
+    depends_on:
+      - elasticsearch
+    networks:
+      - efk-net
+
+volumes:
+  es_data:
+  flb_db_data:
+
+networks:
+  efk-net:
+    driver: bridge

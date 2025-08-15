@@ -34,7 +34,7 @@ services:
       - ./fluent-bit/conf:/fluent-bit/etc
       - /var/log:/var/log:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - flb_db_data:/var/log
+      - flb_db_data:/fluent-bit/log
     environment:
       - FLUENT_UID=0
     depends_on:
